@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clima & Demanda · Trendsplant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --page:#f8faf9;
+    --card:#ffffff;
+    --border:#e0e8e4;
+    --ink:#0a0a0a;
+    --ink-2:#5f7870;
+    --muted:#8fa39a;
+    --pine:#0f5c4a;
+    --pine-soft:#e7f0ec;
+    /* demand / temp colors */
+    --c-outer:#1c5cab;   /* abrigos - frío */
+    --c-hoodie:#0f6b57;  /* sudaderas - templado */
+    --c-tee:#eb6834;     /* camisetas - cálido */
+    --c-acc:#4a3aa7;     /* accesorios */
+    --good:#0ca30c;
+    --warn:#eda100;
+    --crit:#d03b3b;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(10,20,15,.04), 0 4px 16px rgba(10,20,15,.03);
+    font-family:'Inter','Inter Fallback',system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--page);
+    color:var(--ink);
+    font-family:inherit;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.45;
+  }
+  a{color:inherit}
+  .wrap{max-width:1240px;margin:0 auto;padding:22px 24px 64px}
+
+  /* Header */
+  header.top{
+    position:sticky;top:0;z-index:20;
+    background:rgba(248,250,249,.86);
+    backdrop-filter:saturate(1.4) blur(10px);
+    border-bottom:1px solid var(--border);
+  }
+  .top-inner{max-width:1240px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .logo{font-weight:800;font-size:19px;letter-spacing:-.02em;display:flex;align-items:center;gap:7px}
+  .logo .bull{font-size:17px}
+  .logo .sep{color:var(--border);font-weight:400}
+  .logo .sub{color:var(--ink-2);font-weight:600;font-size:13.5px;letter-spacing:.01em}
+  .top-spacer{flex:1}
+  .updated{font-size:12.5px;color:var(--muted);text-align:right;line-height:1.3}
+  .updated b{color:var(--ink-2);font-weight:600}
+  .btn{
+    border:1px solid var(--ink);background:var(--ink);color:#fff;
+    font-family:inherit;font-weight:600;font-size:13px;
+    padding:9px 16px;border-radius:999px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:7px;transition:opacity .15s;
+  }
+  .btn:hover{opacity:.85}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--border)}
+  .btn svg{width:14px;height:14px}
+  .btn.spin svg{animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  h1.page-title{font-size:23px;font-weight:800;letter-spacing:-.02em;margin:26px 0 4px}
+  p.lede{color:var(--ink-2);font-size:14px;margin:0 0 22px;max-width:760px}
+
+  /* KPI row */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+  .kpi .lab{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+  .kpi .val{font-size:27px;font-weight:800;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+  .kpi .foot{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:6px 2px 26px;font-size:12.5px;color:var(--ink-2)}
+  .legend .item{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+  /* Country block */
+  .country{margin-bottom:30px}
+  .country-head{display:flex;align-items:center;gap:12px;margin:0 2px 13px;flex-wrap:wrap}
+  .flag{font-size:23px;line-height:1}
+  .country-head h2{font-size:17px;font-weight:700;letter-spacing:-.01em;margin:0}
+  .country-meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--ink-2);font-size:12.5px;margin-left:2px}
+  .country-meta b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+  .country-head .roll-tag{margin-left:auto}
+
+  .tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+  .tag .dot{width:8px;height:8px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:14px}
+
+  /* City card */
+  .city{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:15px 16px 14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .city .cname{font-weight:700;font-size:14.5px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .city .rank{font-size:11px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+  .now{display:flex;align-items:center;gap:10px;margin:9px 0 4px}
+  .now .ico{font-size:30px;line-height:1}
+  .now .temp{font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .now .temp small{font-size:15px;font-weight:600;color:var(--muted)}
+  .wdesc{font-size:12.5px;color:var(--ink-2);min-height:16px}
+  .subrow{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin-top:7px}
+  .subrow span{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+
+  .spark{margin:11px 0 3px}
+  .spark .cap{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin-bottom:4px;display:flex;justify-content:space-between}
+  svg.sk{display:block;width:100%;height:38px;overflow:visible}
+
+  .demand{margin-top:11px;border-top:1px solid var(--border);padding-top:11px}
+  .demand .dh{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin-bottom:7px}
+  .barrow{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+  .barrow .bl{font-size:11.5px;width:74px;color:var(--ink-2);flex:none}
+  .track{flex:1;height:7px;background:#eef3f1;border-radius:999px;overflow:hidden}
+  .track > i{display:block;height:100%;border-radius:999px}
+  .barrow .bv{font-size:11px;width:26px;text-align:right;color:var(--ink-2);font-variant-numeric:tabular-nums;flex:none}
+  .toprec{margin-top:9px}
+
+  .alert{margin-top:9px;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:8px}
+  .alert.cold{background:#e9f1fb;color:#14509c}
+  .alert.hot{background:#fdeee6;color:#b6521f}
+  .alert.rain{background:#eef1f5;color:#455a75}
+
+  .err{background:#fdecec;border:1px solid #f4c9c9;color:#a12a2a;padding:14px 16px;border-radius:var(--radius);font-size:13.5px;margin:10px 0}
+  .skeleton{animation:pulse 1.3s ease-in-out infinite;background:#eef3f1;border-radius:6px}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+  footer.foot{margin-top:34px;color:var(--muted);font-size:12px;border-top:1px solid var(--border);padding-top:16px;line-height:1.6}
+  .foot code{background:#eef3f1;padding:1px 6px;border-radius:5px;font-size:11.5px}
+
+  @media (max-width:720px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .country-head .roll-tag{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="logo">Trendsplant<span class="sep">|</span><span class="sub">Clima &amp; Demanda</span></div>
+    <div class="top-spacer"></div>
+    <div class="updated" id="updated">Cargando datos…</div>
+    <button class="btn" id="refresh" onclick="load()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      Actualizar
+    </button>
+  </div>
+</header>
+
+<div class="wrap">
+  <h1 class="page-title">Modelo predictivo de clima por país y ciudad</h1>
+  <p class="lede">Previsión en tiempo real (ahora + 7 días) de las principales plazas de venta online de Trendsplant, traducida en <b>señales de demanda de producto textil</b>. Los datos se actualizan cada vez que abres el panel o pulsas «Actualizar». Fuente: Open-Meteo.</p>
+
+  <div class="kpis" id="kpis">
+    <div class="kpi"><div class="lab">Ciudades</div><div class="val skeleton" style="height:27px;width:60px">&nbsp;</div><div class="foot">en 7 países</div></div>
+    <div class="kpi"><div class="lab">Temp. media hoy</div><div class="val skeleton" style="height:27px;width:80px">&nbsp;</div><div class="foot">ponderada por pedidos</div></div>
+    <div class="kpi"><div class="lab">Demanda dominante</div><div class="val skeleton" style="height:27px;width:120px">&nbsp;</div><div class="foot">categoría líder global</div></div>
+    <div class="kpi"><div class="lab">Alertas activas</div><div class="val skeleton" style="height:27px;width:50px">&nbsp;</div><div class="foot">frío / calor / lluvia</div></div>
+  </div>
+
+  <div class="legend">
+    <span class="item"><span class="dot" style="background:var(--c-outer)"></span> Abrigos / chaquetas</span>
+    <span class="item"><span class="dot" style="background:var(--c-hoodie)"></span> Sudaderas / hoodies</span>
+    <span class="item"><span class="dot" style="background:var(--c-tee)"></span> Camisetas / manga corta</span>
+    <span class="item" style="color:var(--muted)">· El % junto a cada país es su peso en pedidos online</span>
+  </div>
+
+  <div id="content"></div>
+
+  <footer class="foot">
+    <div><b>Cómo se leen las señales de demanda.</b> Para cada ciudad se calcula la temperatura media prevista a 7 días y se puntúa (0–100) el ajuste de cada categoría: <b>Abrigos</b> sube con el frío, <b>Sudaderas</b> es óptima en clima templado (≈12&nbsp;°C), <b>Camisetas</b> sube con el calor. La categoría dominante es la de mayor puntuación. Las alertas saltan con olas de frío (&lt;3&nbsp;°C), calor (&gt;26&nbsp;°C) o alta probabilidad de lluvia (≥60%).</div>
+    <div style="margin-top:8px">Datos meteorológicos: <code>api.open-meteo.com</code> · sin clave · previsión horaria/diaria oficial (modelos ICON/GFS). Integrable en tu dashboard: mismos tokens de estilo (Inter, <code>#f8faf9</code>, tarjetas <code>#ffffff</code> / borde <code>#e0e8e4</code>, radio 16px).</div>
+  </footer>
+</div>
+
+<script>
+// ---- Ciudades (peso = pedidos online ago 2025–ago 2026) ----
+const CITIES = [
+  {c:"España",     flag:"🇪🇸", code:"ES", name:"Madrid",     rank:1,  lat:40.4168, lon:-3.7038, orders:308},
+  {c:"España",     flag:"🇪🇸", code:"ES", name:"Barcelona",  rank:11, lat:41.3874, lon:2.1686,  orders:110},
+  {c:"España",     flag:"🇪🇸", code:"ES", name:"Alicante",   rank:12, lat:38.3452, lon:-0.4810, orders:88},
+  {c:"Alemania",   flag:"🇩🇪", code:"DE", name:"Berlin",     rank:2,  lat:52.5200, lon:13.4050, orders:261},
+  {c:"Alemania",   flag:"🇩🇪", code:"DE", name:"Hamburg",    rank:4,  lat:53.5511, lon:9.9937,  orders:164},
+  {c:"Alemania",   flag:"🇩🇪", code:"DE", name:"München",    rank:5,  lat:48.1351, lon:11.5820, orders:151},
+  {c:"Alemania",   flag:"🇩🇪", code:"DE", name:"Köln",       rank:7,  lat:50.9375, lon:6.9603,  orders:142},
+  {c:"Alemania",   flag:"🇩🇪", code:"DE", name:"Leipzig",    rank:14, lat:51.3397, lon:12.3731, orders:73},
+  {c:"Alemania",   flag:"🇩🇪", code:"DE", name:"Düsseldorf", rank:17, lat:51.2277, lon:6.7735,  orders:58},
+  {c:"Países Bajos",flag:"🇳🇱",code:"NL", name:"Amsterdam",  rank:3,  lat:52.3676, lon:4.9041,  orders:218},
+  {c:"Países Bajos",flag:"🇳🇱",code:"NL", name:"Rotterdam",  rank:8,  lat:51.9244, lon:4.4777,  orders:115},
+  {c:"Países Bajos",flag:"🇳🇱",code:"NL", name:"Utrecht",    rank:9,  lat:52.0907, lon:5.1214,  orders:114},
+  {c:"Países Bajos",flag:"🇳🇱",code:"NL", name:"Nijmegen",   rank:16, lat:51.8126, lon:5.8372,  orders:60},
+  {c:"Países Bajos",flag:"🇳🇱",code:"NL", name:"Groningen",  rank:18, lat:53.2194, lon:6.5665,  orders:57},
+  {c:"Polonia",    flag:"🇵🇱", code:"PL", name:"Warszawa",   rank:10, lat:52.2297, lon:21.0122, orders:113},
+  {c:"Austria",    flag:"🇦🇹", code:"AT", name:"Wien",       rank:13, lat:48.2082, lon:16.3738, orders:87},
+  {c:"Suiza",      flag:"🇨🇭", code:"CH", name:"Zürich",     rank:15, lat:47.3769, lon:8.5417,  orders:72},
+  {c:"Bélgica",    flag:"🇧🇪", code:"BE", name:"Antwerpen",  rank:19, lat:51.2194, lon:4.4025,  orders:54},
+];
+const COUNTRY_ORDER = ["España","Alemania","Países Bajos","Polonia","Austria","Suiza","Bélgica"];
+
+// ---- WMO weather code -> icono + texto ----
+function wmo(code){
+  const m={
+    0:["☀️","Despejado"],1:["🌤️","Poco nuboso"],2:["⛅","Parcialmente nuboso"],3:["☁️","Nublado"],
+    45:["🌫️","Niebla"],48:["🌫️","Niebla helada"],
+    51:["🌦️","Llovizna débil"],53:["🌦️","Llovizna"],55:["🌦️","Llovizna intensa"],
+    56:["🌧️","Llovizna helada"],57:["🌧️","Llovizna helada"],
+    61:["🌧️","Lluvia débil"],63:["🌧️","Lluvia"],65:["🌧️","Lluvia fuerte"],
+    66:["🌧️","Lluvia helada"],67:["🌧️","Lluvia helada"],
+    71:["🌨️","Nieve débil"],73:["🌨️","Nieve"],75:["❄️","Nieve fuerte"],77:["❄️","Aguanieve"],
+    80:["🌦️","Chubascos"],81:["🌧️","Chubascos"],82:["⛈️","Chubascos fuertes"],
+    85:["🌨️","Chubascos de nieve"],86:["❄️","Chubascos de nieve"],
+    95:["⛈️","Tormenta"],96:["⛈️","Tormenta con granizo"],99:["⛈️","Tormenta con granizo"]
+  };
+  return m[code]||["🌡️","—"];
+}
+
+// ---- Modelo de demanda (0-100) según temperatura media prevista ----
+function clamp(v){return Math.max(0,Math.min(100,v));}
+function demand(tmean){
+  const outer = clamp(100 - (tmean-1)*7);          // frío -> abrigos
+  const hoodie= clamp(100 - Math.abs(tmean-12)*7);  // templado -> sudaderas
+  const tee   = clamp((tmean-9)*7.5);               // calor -> camisetas
+  return {Abrigos:Math.round(outer), Sudaderas:Math.round(hoodie), Camisetas:Math.round(tee)};
+}
+const CAT_COLOR={Abrigos:"var(--c-outer)",Sudaderas:"var(--c-hoodie)",Camisetas:"var(--c-tee)"};
+function dominant(d){return Object.entries(d).sort((a,b)=>b[1]-a[1])[0][0];}
+
+// color de la temperatura actual (azul frío -> naranja cálido)
+function tempColor(t){
+  const stops=[[-5,"#1c5cab"],[3,"#2f7fb8"],[10,"#0f6b57"],[16,"#7a9b3e"],[22,"#eb8a34"],[30,"#e05320"]];
+  let a=stops[0],b=stops[stops.length-1];
+  for(let i=0;i<stops.length-1;i++){if(t>=stops[i][0]&&t<=stops[i+1][0]){a=stops[i];b=stops[i+1];break;}}
+  if(t<stops[0][0])return stops[0][1]; if(t>stops[stops.length-1][0])return stops[stops.length-1][1];
+  const f=(t-a[0])/(b[0]-a[0]||1);
+  const h2r=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+  const ca=h2r(a[1]),cb=h2r(b[1]);
+  const c=ca.map((x,i)=>Math.round(x+(cb[i]-x)*f));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+
+function sparkline(arr,color){
+  const w=200,h=38,pad=3;
+  const min=Math.min(...arr),max=Math.max(...arr),rng=(max-min)||1;
+  const pts=arr.map((v,i)=>{
+    const x=pad+i*(w-2*pad)/(arr.length-1);
+    const y=h-pad-(v-min)/rng*(h-2*pad);
+    return [x,y];
+  });
+  const d=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  const area=`M${pts[0][0]} ${h} `+pts.map(p=>"L"+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ")+`L${pts[pts.length-1][0]} ${h} Z`;
+  const dots=pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.1" fill="${color}"/>`).join("");
+  const gid="g"+Math.round(pts[0][1]*1000+arr[0]*7+arr.length);
+  return `<svg class="sk" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${color}" stop-opacity="0.18"/><stop offset="1" stop-color="${color}" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#${gid})"/>
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dots}</svg>`;
+}
+
+const DAYS=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+
+async function load(){
+  const btn=document.getElementById('refresh'); btn.classList.add('spin');
+  document.getElementById('updated').textContent='Actualizando…';
+  const lats=CITIES.map(c=>c.lat).join(",");
+  const lons=CITIES.map(c=>c.lon).join(",");
+  const url=`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}`+
+    `&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m`+
+    `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code`+
+    `&timezone=auto&forecast_days=7`;
+  try{
+    const res=await fetch(url);
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    let data=await res.json();
+    if(!Array.isArray(data)) data=[data];
+    render(data);
+    const now=new Date();
+    document.getElementById('updated').innerHTML='<b>Actualizado</b> '+now.toLocaleString('es-ES',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+  }catch(e){
+    document.getElementById('content').innerHTML='<div class="err">No se pudieron cargar los datos meteorológicos ('+e.message+'). Comprueba tu conexión y pulsa «Actualizar».</div>';
+    document.getElementById('updated').textContent='Error de conexión';
+  }finally{ btn.classList.remove('spin'); }
+}
+
+function render(data){
+  // enlazar datos a cada ciudad
+  const rows=CITIES.map((city,i)=>{
+    const d=data[i]||{};
+    const cur=d.current||{}; const dl=d.daily||{};
+    const maxA=dl.temperature_2m_max||[], minA=dl.temperature_2m_min||[];
+    const tmean = maxA.length ? (avg(maxA)+avg(minA))/2 : cur.temperature_2m||0;
+    return {...city, cur, dl, maxA, minA, tmean, dem:demand(tmean)};
+  });
+
+  // KPIs globales (ponderados por pedidos)
+  const totOrders=rows.reduce((s,r)=>s+r.orders,0);
+  const wTemp=rows.reduce((s,r)=>s+(r.cur.temperature_2m||0)*r.orders,0)/totOrders;
+  const globDem={Abrigos:0,Sudaderas:0,Camisetas:0};
+  rows.forEach(r=>{for(const k in globDem)globDem[k]+=r.dem[k]*r.orders;});
+  for(const k in globDem)globDem[k]=Math.round(globDem[k]/totOrders);
+  const globDom=dominant(globDem);
+  let alerts=0;
+  rows.forEach(r=>{ if((r.cur.temperature_2m??15)<3)alerts++; else if((r.cur.temperature_2m??15)>26)alerts++;
+    else if(Math.max(...(r.dl.precipitation_probability_max||[0]).slice(0,3))>=60)alerts++; });
+
+  document.getElementById('kpis').innerHTML=`
+    <div class="kpi"><div class="lab">Ciudades</div><div class="val">${rows.length}</div><div class="foot">en 7 países</div></div>
+    <div class="kpi"><div class="lab">Temp. media ahora</div><div class="val" style="color:${tempColor(wTemp)}">${wTemp.toFixed(1)}°</div><div class="foot">ponderada por pedidos</div></div>
+    <div class="kpi"><div class="lab">Demanda dominante</div><div class="val" style="color:${CAT_COLOR[globDom]}">${globDom}</div><div class="foot">${globDem.Abrigos} / ${globDem.Sudaderas} / ${globDem.Camisetas} · abrigo·sudad·tee</div></div>
+    <div class="kpi"><div class="lab">Alertas activas</div><div class="val" style="color:${alerts?'var(--crit)':'var(--good)'}">${alerts}</div><div class="foot">frío · calor · lluvia (72h)</div></div>`;
+
+  // por país
+  let html="";
+  COUNTRY_ORDER.forEach(country=>{
+    const cr=rows.filter(r=>r.c===country).sort((a,b)=>a.rank-b.rank);
+    if(!cr.length)return;
+    const co=cr.reduce((s,r)=>s+r.orders,0);
+    const pct=(co/totOrders*100).toFixed(0);
+    const cWTemp=cr.reduce((s,r)=>s+(r.cur.temperature_2m||0)*r.orders,0)/co;
+    const cDem={Abrigos:0,Sudaderas:0,Camisetas:0};
+    cr.forEach(r=>{for(const k in cDem)cDem[k]+=r.dem[k]*r.orders;});
+    for(const k in cDem)cDem[k]=Math.round(cDem[k]/co);
+    const cDom=dominant(cDem);
+    html+=`<section class="country">
+      <div class="country-head">
+        <span class="flag">${cr[0].flag}</span>
+        <h2>${country}</h2>
+        <div class="country-meta">
+          <span><b>${pct}%</b> de pedidos</span>
+          <span><b>${cr.length}</b> ciudad${cr.length>1?'es':''}</span>
+          <span>media <b style="color:${tempColor(cWTemp)}">${cWTemp.toFixed(1)}°</b></span>
+        </div>
+        <span class="tag roll-tag" style="background:${softBg(cDom)};color:${CAT_COLOR[cDom]}"><span class="dot" style="background:${CAT_COLOR[cDom]}"></span>Foco: ${cDom}</span>
+      </div>
+      <div class="grid">${cr.map(cityCard).join("")}</div>
+    </section>`;
+  });
+  document.getElementById('content').innerHTML=html;
+}
+
+function softBg(cat){
+  return {Abrigos:"#e9f1fb",Sudaderas:"#e6f1ed",Camisetas:"#fdeee6"}[cat];
+}
+function avg(a){return a.reduce((s,x)=>s+x,0)/a.length;}
+
+function cityCard(r){
+  const t=r.cur.temperature_2m; const [ico,desc]=wmo(r.cur.weather_code);
+  const app=r.cur.apparent_temperature;
+  const dom=dominant(r.dem);
+  const rainMax=Math.max(...(r.dl.precipitation_probability_max||[0]).slice(0,3));
+  const bars=Object.entries(r.dem).map(([k,v])=>`
+    <div class="barrow"><span class="bl">${k}</span>
+      <span class="track"><i style="width:${v}%;background:${CAT_COLOR[k]}"></i></span>
+      <span class="bv">${v}</span></div>`).join("");
+  // alertas
+  let al="";
+  if(t<3) al=`<div class="alert cold">❄️ Ola de frío — impulsa abrigos y accesorios</div>`;
+  else if(t>26) al=`<div class="alert hot">🔥 Calor — impulsa camisetas y prendas ligeras</div>`;
+  else if(rainMax>=60) al=`<div class="alert rain">🌧️ Lluvia probable (${rainMax}%) — pico de compra online</div>`;
+  const startIdx=1; // sparkline de máximas próximos días
+  const spark=r.maxA.length? sparkline(r.maxA, CAT_COLOR[dom]) : "";
+  return `<div class="city">
+    <div class="cname">${r.name}<span class="rank">#${r.rank}</span></div>
+    <div class="now">
+      <span class="ico">${ico}</span>
+      <span class="temp" style="color:${tempColor(t)}">${t!=null?Math.round(t):'–'}<small>°C</small></span>
+    </div>
+    <div class="wdesc">${desc}${app!=null?` · sensación ${Math.round(app)}°`:''}</div>
+    <div class="subrow">
+      <span>💨 ${r.cur.wind_speed_10m!=null?Math.round(r.cur.wind_speed_10m)+' km/h':'—'}</span>
+      <span>💧 ${r.cur.relative_humidity_2m!=null?r.cur.relative_humidity_2m+'%':'—'}</span>
+      <span>🌧️ ${rainMax}% <span style="color:var(--muted)">72h</span></span>
+    </div>
+    <div class="spark">
+      <div class="cap"><span>Máx. 7 días</span><span>${r.maxA.length?Math.round(Math.min(...r.maxA))+'°–'+Math.round(Math.max(...r.maxA))+'°':''}</span></div>
+      ${spark}
+    </div>
+    <div class="demand">
+      <div class="dh">Señal de demanda</div>
+      ${bars}
+      <div class="toprec"><span class="tag" style="background:${softBg(dom)};color:${CAT_COLOR[dom]}"><span class="dot" style="background:${CAT_COLOR[dom]}"></span>Prioriza: ${dom}</span></div>
+      ${al}
+    </div>
+  </div>`;
+}
+
+load();
+</script>
+</body>
+</html>
